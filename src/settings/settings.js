@@ -1,7 +1,7 @@
 (() => {
     'use strict';
     /** @type {typeof browser} */
-    const extension = (Number((browser || chrome).runtime.getManifest().manifest_version) === 2) ? browser : (() => {
+    const extension = (Number((globalThis.browser || chrome).runtime.getManifest().manifest_version) === 2) ? globalThis.browser : (() => {
         return chrome;
     })();
 

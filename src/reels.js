@@ -2,7 +2,7 @@
     'use strict';
     // set browser to chrome if not in firefox
     /** @type {typeof browser} */
-    const extension = (Number((browser || chrome).runtime.getManifest().manifest_version) === 2) ? browser : (() => {
+    const extension = (Number((globalThis.browser || chrome).runtime.getManifest().manifest_version) === 2) ? globalThis.browser : (() => {
         return chrome;
     })();
 
@@ -368,7 +368,7 @@
         });
     }
 
-    browser.storage.onChanged.addListener(async (changes, namespace) => {
+    extension.storage.onChanged.addListener(async (changes, namespace) => {
         if (namespace === 'local') {
             if (Object.hasOwn(changes, 'preferences')) {
                 Settings.loadSettings(['preferences']).then(Video.ClearAll).then(Video.addProgressBars);
