@@ -16,9 +16,15 @@
     }
 }
 
+:has(> [data-instancekey] > .usy-progress-bar-container) {
+    z-index: auto !important;
+}
+
 .usy-progress-bar-container {
     box-sizing: border-box;
     border-width: 0;
+    user-select: none;
+    touch-action: none;
 
     overflow-y: visible;
     overflow-x: clip;
@@ -127,6 +133,8 @@
         --usyHeight: 5px;
         --right-space: 10px;
         --click-margin: 10px;
+        user-select: none;
+        touch-action: none;
 
         position: absolute;
         left: calc(-1 * var(--usyWidth) - var(--right-space));
