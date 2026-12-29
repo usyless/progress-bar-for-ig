@@ -150,43 +150,76 @@
             });
 
             const updateBarFromMouse = (e) => {
+                if (!duration && Number.isFinite(reel.duration)) duration = reel.duration;
+                if (!Number.isFinite(duration) || duration <= 0) return;
                 const box = barBoxContainer.getBoundingClientRect();
+                if (box.width <= 0) return;
                 reel.currentTime = Math.max(0, Math.min(((e.clientX - box.left) / box.width) * duration, duration));
                 setWidth();
-                if (!holding) bar.classList.remove('usy-holding');
             }
 
             let pauseTimeout = null;
             let paused = false;
+            let activePointerId = null;
             const pauseReel = reel.pause.bind(reel);
             const moveListener = (e) => {
+                if (activePointerId !== null && e.pointerId !== activePointerId) return;
+                if (e.pointerType === 'mouse' && (e.buttons & 1) === 0) {
+                    stopHold(e);
+                    return;
+                }
                 preventAll(e);
                 updateBarFromMouse(e);
             }
             const stopHold = (e) => {
-                preventAll(e);
+                if (!holding) return;
+                if (e && 'pointerId' in e && activePointerId !== null && e.pointerId !== activePointerId) return;
+                if (e && e.type !== 'blur' && e.type !== 'lostpointercapture') preventAll(e);
                 clearTimeout(pauseTimeout);
-                document.removeEventListener('pointermove', moveListener);
+                pauseTimeout = null;
+                holding = false;
+                if (activePointerId !== null) {
+                    try {
+                        if (barBoxContainer.hasPointerCapture(activePointerId)) {
+                            barBoxContainer.releasePointerCapture(activePointerId);
+                        }
+                    } catch {}
+                    activePointerId = null;
+                }
+                window.removeEventListener('pointermove', moveListener, {capture: true});
+                window.removeEventListener('pointerup', stopHold, {capture: true});
+                window.removeEventListener('pointercancel', stopHold, {capture: true});
+                window.removeEventListener('blur', stopHold);
+                barBoxContainer.removeEventListener('lostpointercapture', stopHold);
+                if (e && typeof e.clientX === 'number') updateBarFromMouse(e);
+                bar.classList.remove('usy-holding');
                 if (!paused) {
+                    void bar.offsetHeight;
                     void reel.play();
                     if (!reel.paused) init();
                 }
-                holding = false;
-                updateBarFromMouse(e);
             }
             barBoxContainer.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
                 preventAll(e);
-                document.removeEventListener('pointermove', moveListener);
-                document.removeEventListener('pointerup', stopHold);
+                if (holding) stopHold();
                 paused = reel.paused;
                 if (!paused) pauseTimeout = setTimeout(pauseReel, 150);
                 bar.classList.add('usy-holding');
                 holding = true;
+                activePointerId = e.pointerId;
+                try {
+                    barBoxContainer.setPointerCapture(e.pointerId);
+                } catch {}
                 updateBarFromMouse(e);
-                document.addEventListener('pointerup', stopHold, {once: true});
-                document.addEventListener('pointermove', moveListener);
+                window.addEventListener('pointermove', moveListener, {capture: true});
+                window.addEventListener('pointerup', stopHold, {capture: true});
+                window.addEventListener('pointercancel', stopHold, {capture: true});
+                window.addEventListener('blur', stopHold);
+                barBoxContainer.addEventListener('lostpointercapture', stopHold);
             });
             barBoxContainer.addEventListener('click', preventAll);
+            barBoxContainer.addEventListener('dragstart', preventAll);
 
             barBoxContainer.__fix_progress_bar = () => {
                 onPauseEnd();
@@ -222,26 +255,60 @@
                 Video.updateGlobalVolume(volume);
             }
 
+            let volumeHolding = false;
+            let activeVolumePointerId = null;
+
             const moveListener = (e) => {
+                if (activeVolumePointerId !== null && e.pointerId !== activeVolumePointerId) return;
+                if (e.pointerType === 'mouse' && (e.buttons & 1) === 0) {
+                    stopHold(e);
+                    return;
+                }
                 e.preventDefault();
                 updateVolume(e);
             }
             const stopHold = (e) => {
-                e.preventDefault();
-                document.removeEventListener('pointermove', moveListener);
+                if (!volumeHolding) return;
+                if (e && 'pointerId' in e && activeVolumePointerId !== null && e.pointerId !== activeVolumePointerId) return;
+                if (e && e.type !== 'blur' && e.type !== 'lostpointercapture') e.preventDefault();
+                volumeHolding = false;
+                if (activeVolumePointerId !== null) {
+                    try {
+                        if (volumeBarContainer.hasPointerCapture(activeVolumePointerId)) {
+                            volumeBarContainer.releasePointerCapture(activeVolumePointerId);
+                        }
+                    } catch {}
+                    activeVolumePointerId = null;
+                }
+                window.removeEventListener('pointermove', moveListener, {capture: true});
+                window.removeEventListener('pointerup', stopHold, {capture: true});
+                window.removeEventListener('pointercancel', stopHold, {capture: true});
+                window.removeEventListener('blur', stopHold);
+                volumeBarContainer.removeEventListener('lostpointercapture', stopHold);
                 volumeBar.classList.remove('usy-holding');
             }
 
             volumeBarContainer.addEventListener('click', preventAll);
+            volumeBarContainer.addEventListener('dragstart', preventAll);
 
             volumeBarContainer.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
                 if (!checkCenterHitTest(volumeBarContainer)) return;
 
                 preventAll(e);
+                if (volumeHolding) stopHold();
 
+                volumeHolding = true;
+                activeVolumePointerId = e.pointerId;
+                try {
+                    volumeBarContainer.setPointerCapture(e.pointerId);
+                } catch {}
                 volumeBar.classList.add('usy-holding');
-                document.addEventListener('pointermove', moveListener);
-                document.addEventListener('pointerup', stopHold, {once: true});
+                window.addEventListener('pointermove', moveListener, {capture: true});
+                window.addEventListener('pointerup', stopHold, {capture: true});
+                window.addEventListener('pointercancel', stopHold, {capture: true});
+                window.addEventListener('blur', stopHold);
+                volumeBarContainer.addEventListener('lostpointercapture', stopHold);
                 updateVolume(e);
             });
 
